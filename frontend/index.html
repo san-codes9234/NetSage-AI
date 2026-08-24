@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetSage AI — Cisco Packet Tracer Troubleshooting Assistant</title>
+  <!-- Google Fonts for Modern Engineering Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Chart.js for Dynamic Dashboard Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-text">
+        <h1>NETSAGE AI</h1>
+        <span class="brand-sub">Cisco Packet Tracer Troubleshooting Assistant</span>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="status-indicator">
+        <span class="status-dot" id="system-status-dot"></span>
+        <span class="status-text" id="system-status-text">Connecting...</span>
+      </div>
+      
+      <div class="ai-provider-badge" id="ai-provider-badge">
+        <span class="provider-label">AI Engine:</span>
+        <span class="provider-value" id="ai-provider-value">Detecting...</span>
+      </div>
+
+      <!-- Theme Switcher -->
+      <div class="theme-switcher" role="group" aria-label="Theme selection">
+        <button id="theme-btn-dark" class="theme-btn active" data-theme-set="dark">Dark</button>
+        <span class="theme-divider">|</span>
+        <button id="theme-btn-light" class="theme-btn" data-theme-set="light">Light</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Informational Provenance Banner -->
+  <div class="dev-banner" id="dev-banner">
+    <span class="banner-tag" id="banner-tag">DATA PROVENANCE</span>
+    <span class="banner-text" id="banner-text">Cases are distinguished between Development/Synthetic and Real Lab Verified. Verification requires actual Packet Tracer CLI test captures.</span>
+  </div>
+
+  <!-- Primary Tab Navigation -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab-cases">Cases</button>
+    <button class="tab-btn" data-tab="tab-diagnostics">Diagnostics</button>
+    <button class="tab-btn" data-tab="tab-responsible-ai">Audit Log</button>
+    <button class="tab-btn" data-tab="tab-dashboard">Dashboard</button>
+  </nav>
+
+  <!-- Main Application Body -->
+  <main class="app-main">
+
+    <!-- ====================================================================
+         1. CASE CATALOG TAB
+         ==================================================================== -->
+    <section id="tab-cases" class="tab-pane active">
+      <div class="catalog-header">
+        <div class="catalog-title">
+          <h2>Troubleshooting Scenarios</h2>
+          <p>Browse 36 lab scenarios across 8 core networking domains (VLAN, Gateway, DHCP, DNS, Routing, ACL, NAT, Wireless).</p>
+        </div>
+        
+        <!-- Search & Filter Controls -->
+        <div class="catalog-filters">
+          <div class="search-box">
+            <input type="text" id="filter-search" placeholder="Search case ID, symptom, concept...">
+          </div>
+          <select id="filter-category">
+            <option value="">All Domains</option>
+            <option value="VLAN">VLAN & Trunking</option>
+            <option value="GATEWAY">Gateway & IP</option>
+            <option value="DHCP">DHCP</option>
+            <option value="DNS">DNS</option>
+            <option value="ROUTING">Routing (OSPF/RIP)</option>
+            <option value="ACL">Access Control Lists</option>
+            <option value="NAT">NAT / PAT</option>
+            <option value="WIRELESS">Wireless LAN</option>
+          </select>
+          <select id="filter-severity">
+            <option value="">All Severities</option>
+            <option value="CRITICAL">Critical</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+          <select id="filter-status">
+            <option value="">All Data Provenance</option>
+            <option value="SYNTHETIC">Development / Unverified</option>
+            <option value="LAB_VERIFIED">Real Lab Verified</option>
+          </select>
+          <button id="btn-reset-filters" class="btn-secondary">Reset Filters</button>
+        </div>
+      </div>
+
+      <!-- Case Cards Grid -->
+      <div class="case-grid" id="case-grid">
+        <div class="loading-spinner">Loading cases...</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         2. DIAGNOSTIC CONSOLE TAB
+         ==================================================================== -->
+    <section id="tab-diagnostics" class="tab-pane">
+      
+      <!-- Linear Troubleshooting Pipeline Header -->
+      <div class="pipeline-bar">
+        <div class="pipeline-step active" id="step-evidence">1. Real Evidence Input</div>
+        <div class="pipeline-arrow">&rarr;</div>
+        <div class="pipeline-step" id="step-coverage">2. Coverage Validation</div>
+        <div class="pipeline-arrow">&rarr;</div>
+        <div class="pipeline-step" id="step-rules">3. Rule Engine</div>
+        <div class="pipeline-arrow">&rarr;</div>
+        <div class="pipeline-step" id="step-ai">4. AI Diagnosis</div>
+        <div class="pipeline-arrow">&rarr;</div>
+        <div class="pipeline-step" id="step-review">5. Human Review</div>
+        <div class="pipeline-arrow">&rarr;</div>
+        <div class="pipeline-step" id="step-verify">6. Lab Verification</div>
+      </div>
+
+      <div class="diagnostic-layout">
+        
+        <!-- Left Column: Case Inputs, Real Evidence, & Coverage Validation -->
+        <div class="diag-case-panel">
+          <div class="panel-header">
+            <div class="case-meta-header">
+              <span class="case-badge" id="diag-case-id">NO CASE SELECTED</span>
+              <span class="severity-badge" id="diag-case-sev">-</span>
+              <span class="status-badge" id="diag-case-status">DEVELOPMENT / UNVERIFIED</span>
+            </div>
+            <h3 id="diag-case-title">Select a case from the catalog or enter custom Packet Tracer evidence below</h3>
+          </div>
+
+          <!-- Real Packet Tracer Evidence Console -->
+          <div class="evidence-input-section">
+            <div class="section-title-row">
+              <h4>Real Packet Tracer Evidence Console</h4>
+              <span class="micro-badge" id="evidence-edit-badge">EDITABLE LAB INPUT</span>
+            </div>
+
+            <!-- Editable Symptom -->
+            <div class="form-group">
+              <label for="diag-input-symptom">Observed Symptom</label>
+              <input type="text" id="diag-input-symptom" class="form-input" placeholder="e.g. PC-A in VLAN 10 can ping its gateway but cannot reach Server-B in VLAN 30.">
+            </div>
+
+            <!-- Editable Packet Tracer Notes -->
+            <div class="form-group">
+              <label for="diag-input-topology">Packet Tracer Notes & Topology Context</label>
+              <textarea id="diag-input-topology" rows="2" class="form-textarea" placeholder="e.g. Router R1 connected to Switch S1 on Gig0/1 trunk. PC-A on Fa0/1 (VLAN 10), Server-B on Fa0/2 (VLAN 30)."></textarea>
+            </div>
+
+            <!-- Large Monospace CLI Evidence Textarea -->
+            <div class="form-group">
+              <div class="terminal-header-row">
+                <label for="diag-input-cli">Cisco IOS / PC CLI Evidence (Monospace Log)</label>
+                <div class="terminal-btn-group">
+                  <button id="btn-copy-terminal" class="btn-micro" type="button">Copy Log</button>
+                  <button id="btn-reset-cli" class="btn-micro" type="button">Reset Case CLI</button>
+                  <button id="btn-clear-cli" class="btn-micro" type="button">Clear</button>
+                </div>
+              </div>
+              <textarea id="diag-input-cli" rows="12" class="terminal-textarea" placeholder="Paste raw Cisco IOS show command outputs here (e.g. show ip interface brief, show interfaces trunk, show vlan brief, show ip route, ping, ipconfig)..."></textarea>
+            </div>
+
+            <!-- Primary Action Buttons -->
+            <div class="diag-action-bar">
+              <button id="btn-validate-evidence" class="btn-secondary" type="button">
+                Validate Evidence Coverage
+              </button>
+              <button id="btn-run-diagnosis" class="btn-primary" type="button">
+                Run Diagnostics
+              </button>
+            </div>
+          </div>
+
+          <!-- Evidence Coverage Validation Card -->
+          <div class="card result-card" id="card-evidence-coverage">
+            <div class="card-header">
+              <h4>Evidence Coverage Analysis</h4>
+              <span class="badge-tag" id="coverage-summary-badge">Not Evaluated</span>
+            </div>
+            <div class="card-body" id="coverage-body">
+              <p class="placeholder-text">Click "Validate Evidence Coverage" or "Run Diagnostics" to inspect command presence and identify missing diagnostic logs.</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Column: Rule Checks + AI Diagnosis + Human Review + Verification -->
+        <div class="diag-results-panel">
+          
+          <!-- Deterministic Rule Checker Block (10 Rules) -->
+          <div class="card result-card" id="card-rule-findings">
+            <div class="card-header">
+              <h4>Deterministic Rule Engine (10 Rules)</h4>
+              <span class="badge-tag" id="rule-findings-badge">0 Findings</span>
+            </div>
+            <div class="card-body" id="rule-findings-body">
+              <p class="placeholder-text">Run diagnostics to evaluate deterministic checks (Duplicate IP, Subnet Boundary, Gateway Mismatch, Interface Down, Missing VLAN, Missing Route, Trunk/Native VLAN, ACL Drops, DHCP Failures, NAT Mismatches).</p>
+            </div>
+          </div>
+
+          <!-- AI Engine Diagnosis Block -->
+          <div class="card result-card" id="card-ai-diagnosis">
+            <div class="card-header">
+              <h4>AI-Assisted Root Cause Analysis</h4>
+              <span class="badge-tag" id="ai-grounding-badge">Waiting</span>
+            </div>
+            <div class="card-body" id="ai-diagnosis-body">
+              <p class="placeholder-text">AI diagnosis output will appear here after evidence analysis.</p>
+            </div>
+          </div>
+
+          <!-- Human Review Action Console -->
+          <div class="card review-card" id="card-human-review">
+            <div class="card-header">
+              <h4>Human-in-the-Loop Review Console</h4>
+              <span class="badge-tag" id="review-status-badge">PENDING REVIEW</span>
+            </div>
+            <div class="card-body">
+              <p class="review-desc">
+                Cisco governance requires human engineer verification before applying fixes. Choose an action:
+              </p>
+              <div class="review-buttons" id="review-actions">
+                <button id="btn-review-accept" class="btn-review btn-accept" disabled>
+                  Accept Diagnosis
+                </button>
+                <button id="btn-review-edit" class="btn-review btn-edit" disabled>
+                  Edit & Correct
+                </button>
+                <button id="btn-review-reject" class="btn-review btn-reject" disabled>
+                  Reject Diagnosis
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Packet Tracer Verification Console -->
+          <div class="card verification-card" id="card-verification">
+            <div class="card-header">
+              <h4>Packet Tracer Post-Remediation Verification</h4>
+              <span class="badge-tag status-badge" id="verification-status-badge">UNVERIFIED</span>
+            </div>
+            <div class="card-body">
+              <p class="verification-desc">
+                After applying the remediation in Cisco Packet Tracer, paste the post-fix verification CLI output to record lab verification.
+              </p>
+              
+              <div class="form-group">
+                <label for="verify-input-evidence">Post-Fix Verification Evidence (e.g. ping 4/4 replies or show output)</label>
+                <textarea id="verify-input-evidence" rows="4" class="terminal-textarea" placeholder="PC> ping 192.168.30.50&#10;Reply from 192.168.30.50: bytes=32 time<1ms TTL=127&#10;Ping statistics for 192.168.30.50: Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)"></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="verify-select-result">Verification Result</label>
+                  <select id="verify-select-result" class="form-input">
+                    <option value="PASS">PASS — Fix Verified Successful</option>
+                    <option value="FAIL">FAIL — Fault Persists / Verification Failed</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="verify-input-reviewer">Verifier Name</label>
+                  <input type="text" id="verify-input-reviewer" class="form-input" value="Network Operations Lead">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="verify-input-observed">Observed Result</label>
+                <input type="text" id="verify-input-observed" class="form-input" placeholder="e.g. End-to-end ping succeeded with 4/4 replies after executing 'no shutdown' on G0/0.30.">
+              </div>
+
+              <div class="form-group">
+                <label for="verify-input-fix">Verified Fix Applied in Lab</label>
+                <textarea id="verify-input-fix" rows="2" class="form-textarea" placeholder="interface GigabitEthernet0/0.30&#10;no shutdown"></textarea>
+              </div>
+
+              <div class="diag-action-bar">
+                <button id="btn-record-verification" class="btn-primary" type="button">
+                  Record Lab Verification
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. RESPONSIBLE AI AUDIT LOG TAB
+         ==================================================================== -->
+    <section id="tab-responsible-ai" class="tab-pane">
+      <div class="responsible-header">
+        <div class="responsible-title-row">
+          <div>
+            <h2>Responsible AI Audit Log</h2>
+            <p>Operational record of AI diagnoses, human corrections, root causes of AI errors, and learning notes.</p>
+          </div>
+          <!-- Filter Buttons -->
+          <div class="audit-filter-group" role="group" aria-label="Audit Log Filter">
+            <button id="filter-audit-all" class="btn-filter active" data-audit-filter="ALL">All Records</button>
+            <button id="filter-audit-operator" class="btn-filter" data-audit-filter="OPERATOR">Operator Reviews</button>
+            <button id="filter-audit-seed" class="btn-filter" data-audit-filter="SEED">Demo Case Studies</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="audit-table-container">
+        <table class="audit-table" id="audit-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Case ID</th>
+              <th>Reviewer</th>
+              <th>AI Diagnosis</th>
+              <th>Human Correction & Root Cause</th>
+              <th>Learning Note</th>
+              <th>Verification</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="audit-table-body">
+            <tr><td colspan="8" class="loading-cell">Loading audit records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         4. EXECUTIVE DASHBOARD TAB
+         ==================================================================== -->
+    <section id="tab-dashboard" class="tab-pane">
+      <div class="dashboard-header">
+        <h2>Troubleshooting Analytics & Performance Dashboard</h2>
+        <p>Live metrics across test cases, human agreement rates, verification status, and diagnostic domains.</p>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-title">Total Cases</span>
+          <span class="kpi-value" id="kpi-total-cases">0</span>
+          <span class="kpi-sub" id="kpi-status-breakdown">Development: 0 | Verified: 0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Real Lab Verified</span>
+          <span class="kpi-value" id="kpi-lab-verified">0</span>
+          <span class="kpi-sub" id="kpi-verified-sub">Proven with Packet Tracer evidence</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Human Agreement Rate</span>
+          <span class="kpi-value" id="kpi-agreement-rate">N/A</span>
+          <span class="kpi-sub" id="kpi-agreement-sub">Accepted / Genuine Reviewed</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Genuine Reviews Completed</span>
+          <span class="kpi-value" id="kpi-total-reviewed">0</span>
+          <span class="kpi-sub" id="kpi-reviewed-sub">0 Accepted | 0 Edited | 0 Rejected</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Responsible AI Corrections</span>
+          <span class="kpi-value" id="kpi-responsible-count">0</span>
+          <span class="kpi-sub" id="kpi-responsible-sub">0 Operator Corrections</span>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header-row">
+            <h4>Cases by Networking Domain</h4>
+            <span class="chart-sub-tag">Dataset</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chart-categories"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header-row">
+            <h4>Severity Distribution</h4>
+            <span class="chart-sub-tag">Dataset</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chart-severities"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header-row">
+            <h4>OSI Layer Distribution</h4>
+            <span class="chart-sub-tag">Dataset</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chart-osi"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header-row">
+            <h4>Human Review Outcomes</h4>
+            <span class="chart-sub-tag">Live Reviews</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chart-reviews"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ====================================================================
+       REVIEW MODALS
+       ==================================================================== -->
+  <!-- Edit / Correction Modal -->
+  <div class="modal-backdrop" id="modal-edit">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Edit & Correct AI Diagnosis</h3>
+        <button class="modal-close" data-close="modal-edit" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="edit-reviewer-name">Reviewer Name / Role</label>
+          <input type="text" id="edit-reviewer-name" class="form-input" value="Senior Network Engineer">
+        </div>
+        <div class="form-group">
+          <label for="edit-root-cause">Corrected Root Cause</label>
+          <textarea id="edit-root-cause" rows="3" class="form-textarea"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-osi-layer">Corrected OSI Layer</label>
+            <select id="edit-osi-layer" class="form-input">
+              <option value="1">Layer 1 (Physical)</option>
+              <option value="2">Layer 2 (Data Link)</option>
+              <option value="3" selected>Layer 3 (Network)</option>
+              <option value="4">Layer 4 (Transport)</option>
+              <option value="7">Layer 7 (Application)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="edit-next-command">Next Verification Command</label>
+            <input type="text" id="edit-next-command" class="form-input">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-fix-steps">Corrected Fix Steps (one command per line)</label>
+          <textarea id="edit-fix-steps" rows="3" class="form-textarea"></textarea>
+        </div>
+        <div class="form-group required">
+          <label for="edit-reason">Reason for Correction (Required) *</label>
+          <textarea id="edit-reason" rows="2" class="form-textarea" placeholder="Explain the AI misdiagnosis or missing evidence correlation..."></textarea>
+        </div>
+        <div class="form-group checkbox-group">
+          <label>
+            <input type="checkbox" id="edit-verified-checkbox">
+            I have verified this correction against actual Packet Tracer evidence.
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close="modal-edit" type="button">Cancel</button>
+        <button class="btn-primary" id="btn-submit-edit" type="button">Save Human Correction</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject Modal -->
+  <div class="modal-backdrop" id="modal-reject">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Reject AI Diagnosis</h3>
+        <button class="modal-close" data-close="modal-reject" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="reject-reviewer-name">Reviewer Name / Role</label>
+          <input type="text" id="reject-reviewer-name" class="form-input" value="Network Operations Lead">
+        </div>
+        <div class="form-group required">
+          <label for="reject-reason">Rejection Reason (Required) *</label>
+          <textarea id="reject-reason" rows="3" class="form-textarea" placeholder="Explain why this diagnosis is rejected (e.g. violates intentional guest Wi-Fi isolation policy)..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close="modal-reject" type="button">Cancel</button>
+        <button class="btn-danger" id="btn-submit-reject" type="button">Confirm Rejection</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/case_viewer.js"></script>
+  <script src="js/review.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

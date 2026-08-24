@@ -1,0 +1,20 @@
+! CASE-VLAN-001 POST-FIX VERIFICATION
+!
+R1# show ip interface brief
+!
+! EXPECTED GOOD OUTPUT:
+! Interface              IP-Address      OK? Method Status   Protocol
+! GigabitEthernet0/0.10  192.168.10.1    YES manual up       up
+! GigabitEthernet0/0.30  192.168.30.1    YES manual up       up   <- FIXED
+!
+PC-A> ping 192.168.30.50
+!
+! EXPECTED SUCCESS:
+! Reply from 192.168.30.50: bytes=32 time<1ms TTL=127
+! Reply from 192.168.30.50: bytes=32 time<1ms TTL=127
+! Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+!
+! SUCCESS CRITERIA:
+! 1. Gi0/0.30 shows up up in show ip interface brief
+! 2. PC-A can ping Server-B with 0% loss
+! 3. PC-A can still ping VLAN 10 gateway (192.168.10.1) with 0% loss

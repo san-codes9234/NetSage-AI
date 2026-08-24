@@ -1,0 +1,7 @@
+! CASE-VLAN-001 DIAGNOSTIC COMMANDS (BROKEN STATE)
+!
+R1# show ip interface brief
+R1# show running-config interface GigabitEthernet0/0.30
+!
+PC-A> ping 192.168.30.50
+PC-A> ping 192.168.10.1

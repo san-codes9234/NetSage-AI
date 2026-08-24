@@ -1,0 +1,420 @@
+case_id,title,category,concept,severity,difficulty,expected_osi_layer,data_status,symptom,topology_notes,device_context,show_outputs,expected_fault,expected_evidence,expected_next_command,expected_fix,verification_method
+CASE-VLAN-001,VLAN 30 Inter-VLAN Sub-Interface Administratively Down,VLAN,Router-on-a-Stick Sub-Interface State,HIGH,EASY,3,LAB_VERIFIED,"PC-A (192.168.10.10) in VLAN 10 can ping its default gateway (192.168.10.1), but cannot reach Server-B (192.168.30.50) in VLAN 30.","Router R1 (Gig0/0.10, Gig0/0.30) trunked to Switch S1 (Gig0/1). PC-A on S1 Fa0/1 (VLAN 10), Server-B on S1 Fa0/2 (VLAN 30).","{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0.10"", ""ip"": ""192.168.10.1"", ""mask"": ""255.255.255.0"", ""status"": ""up""}, {""name"": ""Gig0/0.30"", ""ip"": ""192.168.30.1"", ""mask"": ""255.255.255.0"", ""status"": ""administratively down""}]}, {""name"": ""PC-A"", ""gateway"": ""192.168.10.1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.10.10"", ""mask"": ""255.255.255.0""}]}, {""name"": ""Server-B"", ""gateway"": ""192.168.30.1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.30.50"", ""mask"": ""255.255.255.0""}]}]}","=== R1: show ip interface brief ===
+GigabitEthernet0/0      unassigned      YES unset  up                    up
+GigabitEthernet0/0.10   192.168.10.1    YES manual up                    up
+GigabitEthernet0/0.30   192.168.30.1    YES manual administratively down down
+
+=== S1: show interfaces trunk ===
+Port        Mode         Encapsulation  Status        Native vlan
+Gig0/1      on           802.1q         trunking      1
+
+=== S1: show vlan brief ===
+1    default                          active    Fa0/3, Fa0/4
+10   Engineering                      active    Fa0/1
+30   Servers                          active    Fa0/2",Sub-interface GigabitEthernet0/0.30 on Router R1 is administratively down.,GigabitEthernet0/0.30   192.168.30.1    YES manual administratively down down,show ip interface brief GigabitEthernet0/0.30,"interface GigabitEthernet0/0.30
+ no shutdown",Ping 192.168.30.50 from PC-A in Packet Tracer and verify 4/4 replies.
+CASE-VLAN-002,Missing Encapsulation Dot1Q on Sub-Interface,VLAN,802.1Q Sub-interface Encapsulation,HIGH,MEDIUM,2,LAB_VERIFIED,PC-1 in VLAN 20 cannot ping its default gateway 192.168.20.1 on Router R1.,Switch S1 trunk port Gig0/1 connected to Router R1 Gig0/0. Sub-interface Gig0/0.20 configured for VLAN 20.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0.20"", ""ip"": ""192.168.20.1"", ""mask"": ""255.255.255.0""}]}, {""name"": ""PC-1"", ""gateway"": ""192.168.20.1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.20.15"", ""mask"": ""255.255.255.0""}]}]}","=== R1: show running-config interface GigabitEthernet0/0.20 ===
+Building configuration...
+Current configuration : 85 bytes
+!
+interface GigabitEthernet0/0.20
+ ip address 192.168.20.1 255.255.255.0
+!
+end
+
+=== S1: show interfaces trunk ===
+Port        Mode         Encapsulation  Status        Native vlan
+Gig0/1      on           802.1q         trunking      1",Sub-interface GigabitEthernet0/0.20 on R1 is missing the 'encapsulation dot1Q 20' command.,interface GigabitEthernet0/0.20 lacks encapsulation dot1Q statement,show running-config interface GigabitEthernet0/0.20,"interface GigabitEthernet0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0",Ping 192.168.20.1 from PC-1 and confirm reply.
+CASE-VLAN-003,Access Port Assigned to Non-Existent VLAN,VLAN,VLAN Database Definition,MEDIUM,EASY,2,SYNTHETIC,Finance PC plugged into Switch S1 Fa0/5 cannot communicate with other devices in VLAN 50.,Switch S1 port Fa0/5 configured for switchport access vlan 50.,"{""devices"": [{""name"": ""S1"", ""interfaces"": [{""name"": ""Fa0/5"", ""vlan"": 50}]}, {""name"": ""Finance-PC"", ""gateway"": ""192.168.50.1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.50.25"", ""mask"": ""255.255.255.0""}]}]}","=== S1: show running-config interface FastEthernet0/5 ===
+interface FastEthernet0/5
+ switchport access vlan 50
+ switchport mode access
+!
+
+=== S1: show vlan brief ===
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Fa0/1, Fa0/2, Fa0/3, Fa0/4
+10   Sales                            active    Fa0/6, Fa0/7
+20   Engineering                      active    Fa0/8","VLAN 50 has not been created in the VLAN database on Switch S1, leaving port Fa0/5 inactive.",switchport access vlan 50 is configured but VLAN 50 is missing from show vlan brief,show vlan id 50,"vlan 50
+ name Finance",Run show vlan brief on S1 and verify Fa0/5 is active in VLAN 50.
+CASE-VLAN-004,Native VLAN Mismatch on Inter-Switch Trunk Link,VLAN,802.1Q Native VLAN Alignment,HIGH,MEDIUM,2,SYNTHETIC,CDP generates '%CDP-4-NATIVE_VLAN_MISMATCH' errors and untagged management traffic is leaked between switches.,Switch S1 (Gig0/1) connected to Switch S2 (Gig0/1).,"{""devices"": [{""name"": ""S1"", ""interfaces"": [{""name"": ""Gig0/1"", ""mode"": ""trunk"", ""native_vlan"": 10}]}, {""name"": ""S2"", ""interfaces"": [{""name"": ""Gig0/1"", ""mode"": ""trunk"", ""native_vlan"": 99}]}]}","=== S1: show interfaces Gig0/1 trunk ===
+Port        Mode         Encapsulation  Status        Native vlan
+Gig0/1      on           802.1q         trunking      10
+
+=== S2: show interfaces Gig0/1 trunk ===
+Port        Mode         Encapsulation  Status        Native vlan
+Gig0/1      on           802.1q         trunking      99
+
+=== S1: show log ===
+%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (10), with S2 GigabitEthernet0/1 (99).",Native VLAN mismatch across trunk link: S1 uses Native VLAN 10 while S2 uses Native VLAN 99.,"%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (10), with S2 GigabitEthernet0/1 (99).",show interfaces trunk,"interface GigabitEthernet0/1
+ switchport trunk native vlan 99",Verify CDP log clears and show interfaces trunk matches native VLAN 99 on both ends.
+CASE-VLAN-005,VLAN Pruning Blocking Trunk Traffic,VLAN,VLAN Trunk Allowed List,MEDIUM,MEDIUM,2,SYNTHETIC,Hosts in VLAN 40 on Switch S2 cannot reach the core router connected to Switch S1.,S1 Gig0/1 trunked to S2 Gig0/1. VLAN 40 configured on both switches.,"{""devices"": [{""name"": ""S1"", ""interfaces"": [{""name"": ""Gig0/1"", ""allowed_vlans"": ""10,20,30""}]}, {""name"": ""S2"", ""interfaces"": [{""name"": ""Gig0/1"", ""allowed_vlans"": ""10,20,30,40""}]}]}","=== S1: show interfaces Gig0/1 trunk ===
+Port        Mode         Encapsulation  Status        Native vlan
+Gig0/1      on           802.1q         trunking      1
+Port        Vlans allowed on trunk
+Gig0/1      10,20,30
+
+=== S2: show interfaces Gig0/1 trunk ===
+Port        Mode         Encapsulation  Status        Native vlan
+Gig0/1      on           802.1q         trunking      1
+Port        Vlans allowed on trunk
+Gig0/1      10,20,30,40",Switch S1 trunk Gig0/1 does not include VLAN 40 in its allowed VLAN list.,"Gig0/1      10,20,30 (VLAN 40 omitted from allowed trunk list on S1)",show interfaces Gig0/1 switchport,"interface GigabitEthernet0/1
+ switchport trunk allowed vlan add 40",Run show interfaces trunk on S1 and verify 40 is in the allowed list.
+CASE-GW-001,Default Gateway Outside Host Subnet,GATEWAY,Subnet Boundary & Default Gateway,HIGH,EASY,3,LAB_VERIFIED,Host PC-3 (192.168.1.50/24) cannot reach remote subnet 10.0.0.0/24 or the internet.,PC-3 connected to Switch S1. Router R1 gateway IP is 192.168.1.1/24.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""192.168.1.1"", ""mask"": ""255.255.255.0""}]}, {""name"": ""PC-3"", ""gateway"": ""192.168.2.1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.1.50"", ""mask"": ""255.255.255.0""}]}]}","=== PC-3: ipconfig ===
+FastEthernet0 Connection:
+   IPv4 Address. . . . . . . . . . . : 192.168.1.50
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : 192.168.2.1
+
+=== R1: show ip interface brief ===
+GigabitEthernet0/0     192.168.1.1     YES manual up                    up",PC-3 has an incorrect default gateway configured (192.168.2.1) which is outside its local 192.168.1.0/24 subnet.,Default Gateway . . . . . . . . . : 192.168.2.1 (outside 192.168.1.0/24),ipconfig,Configure PC-3 Default Gateway to 192.168.1.1,Ping 10.0.0.1 from PC-3 and verify reply.
+CASE-GW-002,Duplicate IP Address Conflict on LAN,GATEWAY,IPv4 Address Uniqueness,CRITICAL,EASY,3,SYNTHETIC,Intermittent connectivity and duplicate IP warnings reported by PC-2 and Printer-1.,"Switch S1 connects PC-1, PC-2, and Printer-1 in subnet 192.168.100.0/24.","{""devices"": [{""name"": ""PC-2"", ""gateway"": ""192.168.100.1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.100.45"", ""mask"": ""255.255.255.0""}]}, {""name"": ""Printer-1"", ""gateway"": ""192.168.100.1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.100.45"", ""mask"": ""255.255.255.0""}]}]}","=== PC-2: ipconfig ===
+   IPv4 Address. . . . . . . . . . . : 192.168.100.45
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : 192.168.100.1
+
+=== Printer-1: ipconfig ===
+   IPv4 Address. . . . . . . . . . . : 192.168.100.45
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : 192.168.100.1
+
+=== S1: show mac address-table ===
+100    0001.42a1.bb01    DYNAMIC    Fa0/2
+100    0001.42a1.bb01    DYNAMIC    Fa0/8 (flapping)","IP address 192.168.100.45 is statically assigned to both PC-2 and Printer-1, causing an IP conflict.",IPv4 Address 192.168.100.45 duplicated on PC-2 and Printer-1,show mac address-table,Reconfigure Printer-1 to static IP 192.168.100.46 255.255.255.0,Ping PC-2 and Printer-1 simultaneously from gateway 192.168.100.1 and check ARP table.
+CASE-GW-003,Subnet Mask Inconsistency Between Host and Router,GATEWAY,CIDR Subnet Mask Boundaries,HIGH,MEDIUM,3,SYNTHETIC,Host PC-A (192.168.1.130) cannot ping Router R1 (192.168.1.1) despite both being plugged into the same switch.,R1 Gig0/0 configured as 192.168.1.1 255.255.255.128 (/25). PC-A configured as 192.168.1.130 255.255.255.128 (/25).,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""192.168.1.1"", ""mask"": ""255.255.255.128""}]}, {""name"": ""PC-A"", ""gateway"": ""192.168.1.1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.1.130"", ""mask"": ""255.255.255.128""}]}]}","=== R1: show running-config interface GigabitEthernet0/0 ===
+interface GigabitEthernet0/0
+ ip address 192.168.1.1 255.255.255.128
+ no shutdown
+!
+
+=== PC-A: ipconfig ===
+   IPv4 Address. . . . . . . . . . . : 192.168.1.130
+   Subnet Mask . . . . . . . . . . . : 255.255.255.128
+   Default Gateway . . . . . . . . . : 192.168.1.1",PC-A (192.168.1.130/25) is in subnet 192.168.1.128/25 while router R1 (192.168.1.1/25) is in subnet 192.168.1.0/25.,ip address 192.168.1.1 255.255.255.128 vs PC-A 192.168.1.130 with mask 255.255.255.128,show ip interface GigabitEthernet0/0,Change PC-A IP address to 192.168.1.10 255.255.255.128 or expand subnet mask on both to 255.255.255.0,Ping 192.168.1.1 from PC-A and verify 4/4 replies.
+CASE-GW-004,Default Gateway Unassigned on Host,GATEWAY,Host TCP/IP Gateway Configuration,MEDIUM,EASY,3,SYNTHETIC,PC-1 can ping local subnet devices but cannot reach anything on external networks (e.g. 8.8.8.8).,PC-1 on 10.10.10.0/24 LAN. Router R1 is 10.10.10.1.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""10.10.10.1"", ""mask"": ""255.255.255.0""}]}, {""name"": ""PC-1"", ""gateway"": """", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""10.10.10.20"", ""mask"": ""255.255.255.0""}]}]}","=== PC-1: ipconfig ===
+   IPv4 Address. . . . . . . . . . . : 10.10.10.20
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : 0.0.0.0
+
+=== R1: show ip interface brief ===
+GigabitEthernet0/0     10.10.10.1      YES manual up                    up","PC-1 has no Default Gateway configured (0.0.0.0), preventing outbound packet routing.",Default Gateway . . . . . . . . . : 0.0.0.0,ipconfig,Set PC-1 Default Gateway to 10.10.10.1,Ping 8.8.8.8 from PC-1 and verify reply.
+CASE-DHCP-001,Missing IP Helper-Address for Cross-Subnet DHCP,DHCP,DHCP Relay / IP Helper Address,HIGH,MEDIUM,3,LAB_VERIFIED,Clients on VLAN 10 (192.168.10.0/24) receive APIPA addresses (169.254.x.x) and cannot reach centralized DHCP server on 10.1.1.10.,Router R1 connects VLAN 10 (Gig0/0.10) to Server Farm (Gig0/1). DHCP Server is 10.1.1.10.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0.10"", ""ip"": ""192.168.10.1"", ""mask"": ""255.255.255.0""}, {""name"": ""Gig0/1"", ""ip"": ""10.1.1.1"", ""mask"": ""255.255.255.0""}]}, {""name"": ""DHCP-Server"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""10.1.1.10"", ""mask"": ""255.255.255.0""}]}]}","=== R1: show running-config interface GigabitEthernet0/0.10 ===
+interface GigabitEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+!
+
+=== DHCP-Server: show ip dhcp pool ===
+Pool VLAN10_POOL :
+ Total addresses       : 254
+ Leased addresses      : 0
+ Subnet 192.168.10.0 255.255.255.0
+ Default router 192.168.10.1",Router R1 interface GigabitEthernet0/0.10 is missing the 'ip helper-address 10.1.1.10' command to forward DHCP broadcasts.,Gig0/0.10 configuration lacks ip helper-address statement,show running-config interface GigabitEthernet0/0.10,"interface GigabitEthernet0/0.10
+ ip helper-address 10.1.1.10",Renew DHCP on VLAN 10 client and verify IP leased from 192.168.10.0/24 pool.
+CASE-DHCP-002,DHCP Pool Network Address Mismatch,DHCP,IOS DHCP Pool Network Scope,HIGH,MEDIUM,7,SYNTHETIC,"DHCP clients on Router R1 LAN get IP addresses in the 172.16.0.0/24 subnet instead of the local 192.168.1.0/24 subnet, breaking gateway reachability.",R1 Gig0/0 is 192.168.1.1/24. R1 acts as DHCP server.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""192.168.1.1"", ""mask"": ""255.255.255.0""}]}]}","=== R1: show ip interface brief ===
+GigabitEthernet0/0     192.168.1.1     YES manual up                    up
+
+=== R1: show running-config | section dhcp ===
+ip dhcp pool LAN_POOL
+ network 172.16.0.0 255.255.255.0
+ default-router 192.168.1.1
+ dns-server 8.8.8.8",DHCP pool LAN_POOL is configured with network 172.16.0.0/24 which does not match R1's interface subnet 192.168.1.0/24.,network 172.16.0.0 255.255.255.0 configured under pool LAN_POOL while Gig0/0 is 192.168.1.1/24,show ip dhcp pool,"ip dhcp pool LAN_POOL
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1",Release and renew DHCP on host and confirm 192.168.1.x IP assignment.
+CASE-DHCP-003,DHCP Service Disabled Globally on Router,DHCP,IOS DHCP Global Service State,MEDIUM,EASY,7,SYNTHETIC,No clients on LAN receive IP addresses despite a valid DHCP pool configuration.,Router R1 acts as local DHCP server.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""192.168.5.1"", ""mask"": ""255.255.255.0""}]}]}","=== R1: show running-config | include service dhcp ===
+no service dhcp
+
+=== R1: show ip dhcp pool ===
+Pool BRANCH_POOL :
+ Total addresses       : 254
+ Leased addresses      : 0
+ Subnet 192.168.5.0 255.255.255.0
+ Default router 192.168.5.1",The DHCP service is disabled globally on Router R1 via 'no service dhcp'.,no service dhcp in running-config,show running-config | include service dhcp,service dhcp,Verify show running-config | include service dhcp shows service dhcp enabled.
+CASE-DHCP-004,DHCP Pool IP Exhaustion,DHCP,DHCP Scope Capacity & Exclusions,HIGH,MEDIUM,7,SYNTHETIC,New hosts joining the branch office receive 169.254.x.x APIPA addresses; existing hosts remain connected.,Router R1 configured with small DHCP pool 192.168.10.0/29 (6 usable hosts).,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""192.168.10.1"", ""mask"": ""255.255.255.248""}]}]}","=== R1: show ip dhcp binding ===
+IP address       Client-ID/Hardware address     Lease expiration        Type
+192.168.10.2     0001.42a1.0001                 Automatic
+192.168.10.3     0001.42a1.0002                 Automatic
+192.168.10.4     0001.42a1.0003                 Automatic
+192.168.10.5     0001.42a1.0004                 Automatic
+192.168.10.6     0001.42a1.0005                 Automatic
+
+=== R1: show ip dhcp pool ===
+Pool BRANCH :
+ Total addresses       : 5
+ Leased addresses      : 5
+ Pending addresses     : 0",DHCP pool 'BRANCH' has exhausted all available IP addresses in its /29 scope.,"Total addresses       : 5
+ Leased addresses      : 5",show ip dhcp pool,"ip dhcp pool BRANCH
+ network 192.168.10.0 255.255.255.0",Check show ip dhcp pool and verify available free addresses.
+CASE-DNS-001,Invalid DNS Server IP Configured on Client,DNS,Client DNS Server Resolution,MEDIUM,EASY,7,LAB_VERIFIED,"User cannot browse 'www.cisco.com' or 'portal.lab', but direct IP ping to web server 10.1.1.50 succeeds.",PC-1 connected to LAN. Actual DNS server is at 10.1.1.10.,"{""devices"": [{""name"": ""PC-1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.1.10"", ""mask"": ""255.255.255.0""}]}]}","=== PC-1: ipconfig /all ===
+   IPv4 Address. . . . . . . . . . . : 192.168.1.10
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : 192.168.1.1
+   DNS Servers . . . . . . . . . . . : 10.1.1.99
+
+=== R1: ping 10.1.1.10 ===
+Type escape sequence to abort.
+Sending 5, 100-byte ICMP Echos to 10.1.1.10, timeout is 2 seconds:
+!!!!!
+Success rate is 100 percent (5/5)
+
+=== R1: ping 10.1.1.99 ===
+Sending 5, 100-byte ICMP Echos to 10.1.1.99, timeout is 2 seconds:
+.....
+Success rate is 0 percent (0/5)",PC-1 has an invalid DNS server IP configured (10.1.1.99 instead of 10.1.1.10).,DNS Servers . . . . . . . . . . . : 10.1.1.99 (0 percent ping success),nslookup portal.lab 10.1.1.10,Configure PC-1 DNS server to 10.1.1.10,Perform nslookup portal.lab on PC-1 and confirm valid IP returned.
+CASE-DNS-002,Missing A Record on DNS Server,DNS,DNS Server Forward Lookup Zone,LOW,EASY,7,SYNTHETIC,"Nslookup for 'fileserver.corp' returns '*** UnKnown can't find fileserver.corp: Non-existent domain', but 'web.corp' resolves fine.",Internal DNS Server (10.0.0.5) hosts zone 'corp'.,"{""devices"": [{""name"": ""DNS-Server"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""10.0.0.5"", ""mask"": ""255.255.255.0""}]}]}","=== PC-1: nslookup fileserver.corp ===
+Server:  dns.corp
+Address:  10.0.0.5
+
+*** dns.corp can't find fileserver.corp: Non-existent domain
+
+=== DNS-Server: Packet Tracer Server GUI (Services > DNS) ===
+[Diagnostic: Open Server device > Services tab > DNS sub-tab]
+DNS Service: ON
+Domain Name: corp
+DNS Records configured on server:
+  web.corp           A    10.0.0.10
+  mail.corp          A    10.0.0.20
+  dns.corp           A    10.0.0.5
+[FAULT: fileserver.corp A-record is missing from the DNS record list]",The DNS server is missing the Host (A) record for 'fileserver.corp'.,fileserver.corp missing from DNS records on 10.0.0.5,Open DNS-Server > Services > DNS tab and check record list for fileserver.corp,Add DNS A-Record on DNS Server: fileserver.corp -> 10.0.0.30,Nslookup fileserver.corp from PC-1 resolves to 10.0.0.30.
+CASE-DNS-003,DNS Service Stopped on Server,DNS,DNS Daemon Service State,HIGH,EASY,7,SYNTHETIC,All host domain lookups time out across the entire enterprise network.,DNS server at 192.168.1.250.,"{""devices"": [{""name"": ""DNS-Server"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.1.250"", ""mask"": ""255.255.255.0""}]}]}","=== PC-1: nslookup intranet.local ===
+DNS request timed out.
+    timeout was 2 seconds.
+*** Can't find server name for address 192.168.1.250: Timed out
+
+=== DNS-Server: Packet Tracer Server GUI (Services > DNS) ===
+[Diagnostic: Open Server device > Services tab > DNS sub-tab]
+DNS Service Status: OFF   <-- DNS service is disabled
+HTTP Service:  ON
+DHCP Service:  OFF
+DNS Service:   OFF   <-- confirmed disabled
+TFTP Service:  ON
+[FAULT: DNS toggle is OFF -- enable it to restore DNS service]",The DNS service is disabled (OFF) on the DNS Server.,DNS: OFF in DNS-Server show services,Open DNS-Server > Services > DNS tab and verify DNS service toggle is ON,Enable DNS Service (Turn ON) in DNS Server service settings,Nslookup intranet.local returns valid response without timeout.
+CASE-ROUT-001,Missing Static Route to Remote Branch Subnet,ROUTING,Static Routing & Longest Prefix Match,HIGH,EASY,3,LAB_VERIFIED,HQ PC (10.1.1.10) cannot ping Branch PC (10.2.2.10). Router R1 (HQ) drops traffic with 'Destination host unreachable'.,HQ Router R1 connected via WAN link 172.16.1.0/30 to Branch Router R2 (172.16.1.2).,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""10.1.1.1"", ""mask"": ""255.255.255.0""}, {""name"": ""Ser0/1/0"", ""ip"": ""172.16.1.1"", ""mask"": ""255.255.255.252""}]}, {""name"": ""R2"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""10.2.2.1"", ""mask"": ""255.255.255.0""}, {""name"": ""Ser0/1/0"", ""ip"": ""172.16.1.2"", ""mask"": ""255.255.255.252""}]}]}","=== R1: show ip route ===
+Codes: L - local, C - connected, S - static
+Gateway of last resort is not set
+
+     10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+C       10.1.1.0/24 is directly connected, GigabitEthernet0/0
+L       10.1.1.1/32 is directly connected, GigabitEthernet0/0
+     172.16.0.0/16 is variably subnetted, 2 subnets, 2 masks
+C       172.16.1.0/30 is directly connected, Serial0/1/0
+L       172.16.1.1/32 is directly connected, Serial0/1/0
+
+=== R2: show ip route ===
+C       10.2.2.0/24 is directly connected, GigabitEthernet0/0
+C       172.16.1.0/30 is directly connected, Serial0/1/0
+S       10.1.1.0/24 [1/0] via 172.16.1.1",Router R1 is missing a static route for destination subnet 10.2.2.0/24 via next-hop 172.16.1.2.,R1 routing table lacks 10.2.2.0/24 and Gateway of last resort is not set,show ip route,ip route 10.2.2.0 255.255.255.0 172.16.1.2,Ping 10.2.2.10 from 10.1.1.10 and verify 4/4 replies.
+CASE-ROUT-002,Wrong Next-Hop IP on Static Route,ROUTING,Static Route Next-Hop Resolution,HIGH,MEDIUM,3,LAB_VERIFIED,Traffic from R1 destined for 192.168.50.0/24 is blackholed; router reports next hop is unreachable.,"R1 connected to R2 over 10.0.0.0/30 (R1 is 10.0.0.1, R2 is 10.0.0.2).","{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/1"", ""ip"": ""10.0.0.1"", ""mask"": ""255.255.255.252""}]}]}","=== R1: show running-config | include ip route ===
+ip route 192.168.50.0 255.255.255.0 10.0.0.6
+
+=== R1: show ip interface brief ===
+GigabitEthernet0/1     10.0.0.1        YES manual up                    up
+
+=== R1: show ip route ===
+Gateway of last resort is not set
+     10.0.0.0/30 is subnetted, 1 subnets
+C       10.0.0.0/30 is directly connected, GigabitEthernet0/1","Static route on R1 points to next-hop 10.0.0.6, which is not in the connected subnet 10.0.0.0/30 (valid next hop is 10.0.0.2).",ip route 192.168.50.0 255.255.255.0 10.0.0.6 (10.0.0.6 outside 10.0.0.0/30),show ip route 192.168.50.0,"no ip route 192.168.50.0 255.255.255.0 10.0.0.6
+ip route 192.168.50.0 255.255.255.0 10.0.0.2",Check show ip route 192.168.50.0 and confirm next hop is 10.0.0.2.
+CASE-ROUT-003,OSPF Area ID Mismatch Preventing Neighbor Adjacency,ROUTING,OSPF Adjacency Requirements,HIGH,MEDIUM,3,SYNTHETIC,Routers R1 and R2 fail to form OSPF adjacency; 'show ip ospf neighbor' returns empty.,R1 Gig0/0 (10.0.0.1/30) connected to R2 Gig0/0 (10.0.0.2/30).,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""10.0.0.1"", ""mask"": ""255.255.255.252""}]}, {""name"": ""R2"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""10.0.0.2"", ""mask"": ""255.255.255.252""}]}]}","=== R1: show ip ospf interface GigabitEthernet0/0 ===
+GigabitEthernet0/0 is up, line protocol is up
+  Internet Address 10.0.0.1/30, Area 0
+  Process ID 1, Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1
+
+=== R2: show ip ospf interface GigabitEthernet0/0 ===
+GigabitEthernet0/0 is up, line protocol is up
+  Internet Address 10.0.0.2/30, Area 1
+  Process ID 1, Router ID 2.2.2.2, Network Type BROADCAST, Cost: 1
+
+=== R1: show ip ospf neighbor ===
+(No neighbors listed)",OSPF Area mismatch on interconnect link: R1 Gig0/0 is in Area 0 while R2 Gig0/0 is in Area 1.,R1 Gig0/0 is Area 0 vs R2 Gig0/0 is Area 1,show ip ospf interface GigabitEthernet0/0,"router ospf 1
+ no network 10.0.0.0 0.0.0.3 area 1
+ network 10.0.0.0 0.0.0.3 area 0",Execute show ip ospf neighbor and verify FULL/DR adjacency state.
+CASE-ROUT-004,OSPF Passive Interface Configured on Inter-Router Link,ROUTING,OSPF Passive Interface,HIGH,MEDIUM,3,SYNTHETIC,R1 does not send or receive OSPF Hellos on the link to R2; routing updates are not exchanged.,R1 connected to R2 on Gig0/1.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/1"", ""ip"": ""192.168.12.1"", ""mask"": ""255.255.255.0""}]}]}","=== R1: show running-config | section router ospf ===
+router ospf 1
+ router-id 1.1.1.1
+ passive-interface GigabitEthernet0/1
+ network 192.168.12.0 0.0.0.255 area 0
+!
+
+=== R1: show ip ospf neighbor ===
+(Empty)","GigabitEthernet0/1 is configured as a passive-interface in OSPF, suppressing Hello packets on the inter-router link.",passive-interface GigabitEthernet0/1 under router ospf 1,show ip ospf interface GigabitEthernet0/1,"router ospf 1
+ no passive-interface GigabitEthernet0/1",Verify OSPF neighbor relationship forms with show ip ospf neighbor.
+CASE-ROUT-005,RIPv2 Auto-Summary Discontiguous Subnet Blackhole,ROUTING,RIPv2 Auto-Summary Behavior,MEDIUM,HARD,3,SYNTHETIC,"Routers R1 and R3 advertise the summarized classful network 10.0.0.0/8 to R2, causing subnets 10.1.0.0/24 and 10.2.0.0/24 to be unreachable.",R1 (10.1.0.0/24) and R3 (10.2.0.0/24) separated by R2 with 172.16.0.0/16 links.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""10.1.0.1"", ""mask"": ""255.255.255.0""}]}]}","=== R1: show ip protocols ===
+Routing Protocol is ""rip""
+  Sending updates every 30 seconds
+  Automatic network summarization is in effect
+  Maximum path: 4
+  Routing for Networks:
+    10.0.0.0
+    172.16.0.0
+
+=== R2: show ip route rip ===
+R    10.0.0.0/8 [120/1] via 172.16.1.1, 00:00:15, Serial0/0/0
+                [120/1] via 172.16.2.1, 00:00:18, Serial0/0/1","RIP automatic summarization ('auto-summary') is enabled, summarizing discontiguous subnets to classful 10.0.0.0/8.",Automatic network summarization is in effect in show ip protocols,show ip protocols,"router rip
+ version 2
+ no auto-summary",Check show ip route rip on R2 and confirm 10.1.0.0/24 and 10.2.0.0/24 are present.
+CASE-ROUT-006,OSPF MTU Mismatch Stuck in ExStart/Exchange,ROUTING,OSPF MTU Negotiation,HIGH,HARD,3,SYNTHETIC,OSPF neighbor state between R1 and R2 is stuck in EXSTART/EXCHANGE and never transitions to FULL.,R1 Gig0/0 connected to R2 Gig0/0.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""mtu"": 1500}]}, {""name"": ""R2"", ""interfaces"": [{""name"": ""Gig0/0"", ""mtu"": 1400}]}]}","=== R1: show ip ospf neighbor ===
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   EXSTART/DR      00:00:33    10.0.0.2        GigabitEthernet0/0
+
+=== R1: show interfaces GigabitEthernet0/0 | include MTU ===
+  MTU 1500 bytes, BW 1000000 Kbit/sec, DLY 10 usec
+
+=== R2: show interfaces GigabitEthernet0/0 | include MTU ===
+  MTU 1400 bytes, BW 1000000 Kbit/sec, DLY 10 usec","MTU mismatch on the OSPF link (R1 MTU 1500 vs R2 MTU 1400), causing DBD packet exchange to stall in EXSTART state.",R1 neighbor shows EXSTART/DR state; MTU 1500 on R1 vs MTU 1400 on R2,show ip ospf neighbor,"interface GigabitEthernet0/0
+ ip mtu 1500",Verify neighbor state reaches FULL/DR via show ip ospf neighbor.
+CASE-ACL-001,Implicit Deny Dropping Inter-VLAN Traffic,ACL,ACL Implicit Deny Any,HIGH,EASY,4,LAB_VERIFIED,Marketing PC (192.168.10.20) cannot reach Internal CRM Server (192.168.30.100) after an ACL was applied to filter Telnet.,R1 Gig0/0.10 has inbound ACL 100.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0.10"", ""acl_in"": ""100""}]}]}","=== R1: show access-lists 100 ===
+Extended IP access list 100
+    10 deny tcp any any eq telnet (12 matches)
+
+=== R1: show running-config interface GigabitEthernet0/0.10 ===
+interface GigabitEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+ ip access-group 100 in
+!",ACL 100 only contains a deny statement; the implicit 'deny ip any any' at the end of the ACL drops all other traffic.,10 deny tcp any any eq telnet with no trailing permit statement,show access-lists 100,"ip access-list extended 100
+ permit ip any any",Ping CRM server from marketing PC and verify 4/4 replies.
+CASE-ACL-002,ACL Applied in Wrong Direction on Interface,ACL,ACL Inbound vs Outbound Direction,MEDIUM,MEDIUM,4,LAB_VERIFIED,"Traffic from external branch is not filtered as intended, while internal LAN traffic is accidentally blocked.",R1 Gig0/1 connected to WAN. ACL 110 intended to filter incoming WAN traffic.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/1"", ""acl_out"": ""110""}]}]}","=== R1: show running-config interface GigabitEthernet0/1 ===
+interface GigabitEthernet0/1
+ ip address 203.0.113.1 255.255.255.0
+ ip access-group 110 out
+!
+
+=== R1: show access-lists 110 ===
+Extended IP access list 110
+    10 deny ip 198.51.100.0 0.0.0.255 any (0 matches)
+    20 permit ip any any","ACL 110 is applied 'out' on interface Gig0/1 instead of 'in', failing to inspect inbound packets.",ip access-group 110 out on Gig0/1 and 0 matches on deny rule,show running-config interface GigabitEthernet0/1,"interface GigabitEthernet0/1
+ no ip access-group 110 out
+ ip access-group 110 in",Send test packet from 198.51.100.0 subnet and verify deny match counter increments.
+CASE-ACL-003,Standard ACL Numbering Range Mismatch,ACL,Standard vs Extended ACL Capabilities,MEDIUM,MEDIUM,4,SYNTHETIC,"Administrator attempted to block TCP port 80 using ACL 10, but router accepted command without port filtering, blocking all traffic from host.",R1 router.,"{""devices"": [{""name"": ""R1""}]}","=== R1: show access-lists 10 ===
+Standard IP access list 10
+    10 deny 192.168.1.50 (140 matches)
+    20 permit any
+
+=== R1: show running-config interface GigabitEthernet0/0 ===
+interface GigabitEthernet0/0
+ ip access-group 10 in",Standard ACL 10 only filters based on source IP address and cannot filter by destination port (TCP 80).,Standard IP access list 10 deny 192.168.1.50 blocking all IP traffic from host,show access-lists 10,"no access-list 10
+ip access-list extended 100
+ deny tcp host 192.168.1.50 any eq 80
+ permit ip any any
+interface GigabitEthernet0/0
+ ip access-group 100 in",Verify non-HTTP traffic (e.g. ICMP ping) from 192.168.1.50 succeeds while HTTP fails.
+CASE-ACL-004,Wildcard Mask Inversion Error in Extended ACL,ACL,Cisco Wildcard Mask Arithmetic,HIGH,MEDIUM,3,SYNTHETIC,"ACL intended for subnet 192.168.1.0/24 only matches single host 192.168.1.0, blocking legitimate traffic.",R1 router ACL 105.,"{""devices"": [{""name"": ""R1""}]}","=== R1: show access-lists 105 ===
+Extended IP access list 105
+    10 permit ip 192.168.1.0 255.255.255.0 any
+    20 deny ip any any (450 matches)",ACL 105 was configured with subnet mask '255.255.255.0' instead of wildcard mask '0.0.0.255'.,10 permit ip 192.168.1.0 255.255.255.0 any (inverted wildcard mask),show access-lists 105,"ip access-list extended 105
+ no 10
+ 10 permit ip 192.168.1.0 0.0.0.255 any",Verify hosts in 192.168.1.0/24 match line 10 and traffic passes.
+CASE-NAT-001,Missing IP NAT Inside/Outside Interface Statements,NAT,NAT Interface Role Configuration,HIGH,EASY,3,LAB_VERIFIED,Internal LAN PCs have valid default gateway but cannot access the Internet (8.8.8.8); no NAT translations appear in 'show ip nat translations'.,R1 connects LAN (Gig0/0) to ISP (Gig0/1).,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""192.168.1.1""}, {""name"": ""Gig0/1"", ""ip"": ""203.0.113.2""}]}]}","=== R1: show running-config | include ip nat ===
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+
+=== R1: show running-config interface GigabitEthernet0/0 ===
+interface GigabitEthernet0/0
+ ip address 192.168.1.1 255.255.255.0
+!
+
+=== R1: show running-config interface GigabitEthernet0/1 ===
+interface GigabitEthernet0/1
+ ip address 203.0.113.2 255.255.255.0
+ ip nat outside
+!
+
+=== R1: show ip nat translations ===
+(Empty)",Interface GigabitEthernet0/0 is missing the 'ip nat inside' configuration.,Gig0/0 running config lacks 'ip nat inside' while Gig0/1 has 'ip nat outside',show running-config interface GigabitEthernet0/0,"interface GigabitEthernet0/0
+ ip nat inside",Ping 8.8.8.8 from LAN PC and verify dynamic entry in show ip nat translations.
+CASE-NAT-002,NAT Overload Access-List Not Matching LAN Subnet,NAT,NAT Source List ACL Mapping,HIGH,MEDIUM,3,SYNTHETIC,"Hosts on new LAN subnet 192.168.20.0/24 cannot access the internet, while old subnet 192.168.10.0/24 works.",R1 handles NAT for both subnets.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0.10"", ""ip"": ""192.168.10.1""}, {""name"": ""Gig0/0.20"", ""ip"": ""192.168.20.1""}]}]}","=== R1: show running-config | include ip nat ===
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+
+=== R1: show access-lists 1 ===
+Standard IP access list 1
+    10 permit 192.168.10.0 0.0.0.255 (240 matches)","NAT standard ACL 1 only permits 192.168.10.0/24, omitting the new 192.168.20.0/24 subnet.",Standard IP access list 1 only permits 192.168.10.0 0.0.0.255,show access-lists 1,access-list 1 permit 192.168.20.0 0.0.0.255,Ping external server from 192.168.20.0 host and check show ip nat translations.
+CASE-WIFI-001,Wireless SSID WPA2 Pre-Shared Key Mismatch,WIRELESS,WLAN Security Authentication,MEDIUM,EASY,2,LAB_VERIFIED,Laptop-1 cannot associate with Access Point 'Corp-WiFi'; status remains 'Authentication Failed / Association Lost'.,Access Point AP-1 broadcasts SSID 'Corp-WiFi' with WPA2-PSK.,"{""devices"": [{""name"": ""AP-1"", ""ssid"": ""Corp-WiFi"", ""auth"": ""WPA2-PSK""}, {""name"": ""Laptop-1"", ""ssid"": ""Corp-WiFi"", ""auth"": ""WPA2-PSK""}]}","=== AP-1: Packet Tracer Wireless AP (Config > Port 1) ===
+[Diagnostic: Click AP-1 device > Config tab > Port 1 (FastEthernet0)]
+SSID:           Corp-WiFi
+Authentication: WPA2-PSK
+PSK Pass Phrase: Cisco12345!
+Encryption Type: AES
+
+=== Laptop-1: Packet Tracer Laptop (Desktop > PC Wireless) ===
+[Diagnostic: Click Laptop-1 > Desktop tab > PC Wireless icon]
+SSID:           Corp-WiFi
+Security Mode:  WPA2-Personal
+PSK Pass Phrase: CiscoPassword!
+Association State: Disconnected -- Authentication Failure
+[FAULT: PSK mismatch -- AP expects Cisco12345! but Laptop has CiscoPassword!]",WPA2 Pre-Shared Key mismatch: Laptop-1 is configured with 'CiscoPassword!' while AP-1 expects 'Cisco12345!'.,Passphrase: CiscoPassword! vs wpa-psk ascii Cisco12345!,Open Laptop-1 > Desktop > PC Wireless and check PSK Pass Phrase field,On Laptop-1: Desktop > PC Wireless > edit profile for Corp-WiFi > change PSK Pass Phrase to 'Cisco12345!' > Connect,Verify Laptop-1 association state transitions to 'Associated' and receives IP.
+CASE-WIFI-002,Access Point Management VLAN Interface Down,WIRELESS,Lightweight / Autonomous AP Uplink,HIGH,EASY,1,SYNTHETIC,All wireless clients disconnected simultaneously; Access Point status LED is flashing amber.,Switch S1 port Fa0/24 supplies PoE and VLAN 100 to Access Point AP-1.,"{""devices"": [{""name"": ""S1"", ""interfaces"": [{""name"": ""Fa0/24"", ""status"": ""down""}]}]}","=== S1: show interfaces FastEthernet0/24 status ===
+Port      Name               Status       Vlan       Duplex  Speed Type
+Fa0/24    AP-Uplink          notconnect   100          auto   auto 10/100BaseTX
+
+=== S1: show ip interface brief ===
+FastEthernet0/24       unassigned      YES unset  down                  down",Switch port FastEthernet0/24 connecting to Access Point AP-1 is in 'down/down' (notconnect) state.,FastEthernet0/24 is down down (notconnect),show interfaces FastEthernet0/24 status,Verify physical cable connection or execute 'no shutdown' on interface FastEthernet0/24,Check show interfaces FastEthernet0/24 status shows connected and AP LED turns green.
+CASE-WIFI-003,SSID Broadcast Disabled (Hidden SSID),WIRELESS,802.11 SSID Beacon Broadcasting,LOW,EASY,2,SYNTHETIC,New employee smartphone cannot find 'Guest-Net' in available Wi-Fi network list.,Access Point AP-2.,"{""devices"": [{""name"": ""AP-2""}]}","=== AP-2: Packet Tracer Wireless AP (Config > Port 1) ===
+[Diagnostic: Click AP-2 device > Config tab > Port 1]
+SSID:               Guest-Net
+VLAN:               50
+SSID Broadcast:     Disabled   <-- Hidden SSID beacon suppressed
+Authentication:     Open
+
+=== Client Smartphone: Packet Tracer Laptop (Desktop > PC Wireless) ===
+[Diagnostic: Click Laptop > Desktop > PC Wireless > Refresh Networks]
+Available Networks: (none visible)
+[FAULT: SSID broadcast is disabled on AP-2. Client cannot auto-discover Guest-Net.]",SSID 'Guest-Net' has SSID beacon broadcasting disabled (guest-mode/broadcast-ssid disabled).,Guest Mode / Broadcast SSID: DISABLED (Hidden Beacon),Click AP-2 > Config > Port 1 and check SSID Broadcast checkbox state,On AP-2: Config > Port 1 > enable the SSID Broadcast checkbox for Guest-Net,Scan Wi-Fi on client and verify 'Guest-Net' appears in SSID broadcast list.
+CASE-CHAL-001,Asymmetric Return Route Failure vs ACL Deny,ROUTING,Bidirectional Routing vs Packet Filtering,HIGH,HARD,3,SYNTHETIC,"Host PC-1 (192.168.10.10) sends ICMP ping to Server-1 (10.1.1.50). Echo requests leave R1, but ping fails with 100% loss.",PC-1 connected to R1. Server-1 connected to R2. Return default gateway on R2 points to secondary link.,"{""devices"": [{""name"": ""R1"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""192.168.10.1""}]}, {""name"": ""R2"", ""interfaces"": [{""name"": ""Gig0/0"", ""ip"": ""10.1.1.1""}]}]}","=== R1: show access-lists 101 ===
+Extended IP access list 101
+    10 permit ip 192.168.10.0 0.0.0.255 10.1.1.0 0.0.0.255 (40 matches)
+
+=== R2: show ip route ===
+Gateway of last resort is not set
+C       10.1.1.0/24 is directly connected, GigabitEthernet0/0
+(Note: No route to 192.168.10.0/24)",Asymmetric routing failure: Return path from Server 10.1.1.50 lacks a route back to 192.168.10.0/24 on Router R2.,R2 routing table has no route for 192.168.10.0/24,show ip route 192.168.10.0 on R2,ip route 192.168.10.0 255.255.255.0 10.1.1.2,Execute ping 10.1.1.50 from 192.168.10.10 and confirm bidirectional ICMP replies.
+CASE-CHAL-002,Layer 2 Port-Security Err-Disable vs DHCP Pool Issue,VLAN,Port Security Violation & Err-Disable Recovery,HIGH,HARD,2,SYNTHETIC,New laptop connected to Switch S1 port Fa0/5 receives an APIPA address (169.254.x.x) and cannot reach network services.,Switch S1 port Fa0/5 connected to rogue laptop.,"{""devices"": [{""name"": ""S1"", ""interfaces"": [{""name"": ""Fa0/5"", ""status"": ""err-disabled""}]}]}","=== S1: show interfaces FastEthernet0/5 status ===
+Port      Name               Status       Vlan       Duplex  Speed Type
+Fa0/5     Workstation-5      err-disabled 10           auto   auto 10/100BaseTX
+
+=== S1: show port-security interface FastEthernet0/5 ===
+Port Security              : Enabled
+Port Status                : Secure-shutdown
+Violation Mode             : Shutdown
+Security Violation Count   : 1",Switchport FastEthernet0/5 entered 'err-disabled' state due to a Port Security MAC address violation.,Fa0/5 Status: err-disabled; Port Status: Secure-shutdown,show interfaces FastEthernet0/5 status,"interface FastEthernet0/5
+ shutdown
+ no shutdown",Verify port status returns to 'connected' and host receives DHCP lease.
+CASE-CHAL-003,Intentional Guest Wi-Fi Isolation Policy,WIRELESS,Guest Isolation & Security Boundaries,MEDIUM,HARD,4,SYNTHETIC,Guest laptop on Wi-Fi SSID 'Guest-Net' (172.16.10.0/24) cannot connect to internal Corporate Database Server (10.0.0.50).,WLAN Controller enforces client isolation policy between guest SSID and corporate servers.,"{""devices"": [{""name"": ""WLC-1"", ""wlan"": ""Guest-Net"", ""isolation"": ""enabled""}]}","=== WLC-1: Packet Tracer WLC (Config > Wireless) ===
+[Diagnostic: Click WLC device > Config tab > Wireless section]
+WLAN ID: 2
+Profile Name: Guest-Net
+SSID: Guest-Net
+Status: Enabled
+Client Isolation: Enabled
+  [Clients on Guest-Net cannot reach other clients or internal subnets]
+
+=== Guest Laptop: ping 10.0.0.50 ===
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+Packets: Sent = 4, Received = 0, Lost = 4 (100% loss)
+[DESIGN: Client isolation is intentional -- working as designed]",Intentional Guest Wi-Fi Client Isolation and security segmentation policy; guest clients are forbidden from internal database access.,Peer-to-Peer Blocking: Enabled; Internal Network Access ACL: DENY_CORPORATE_INTERNAL,Click WLC-1 > Config > Wireless and check Guest-Net WLAN client isolation setting,No fix required. Working as designed per corporate security policy.,Confirm guest client can access Internet gateway but remains blocked from internal corporate servers.
+CASE-CHAL-004,NAT Overload Access-List Wildcard Mask Inversion,NAT,NAT Access-List Wildcard Mask Syntax,HIGH,HARD,3,SYNTHETIC,Internal hosts on 192.168.1.0/24 cannot access the internet; NAT translations table is empty.,R1 router NAT overload for 192.168.1.0/24.,"{""devices"": [{""name"": ""R1""}]}","=== R1: show running-config | include ip nat ===
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+
+=== R1: show access-lists 1 ===
+Standard IP access list 1
+    10 permit 192.168.1.0 255.255.255.0 (0 matches)
+
+=== R1: show ip nat translations ===
+(Empty)",Standard Access List 1 used in NAT was configured with a subnet mask (255.255.255.0) instead of a wildcard mask (0.0.0.255).,10 permit 192.168.1.0 255.255.255.0 in standard ACL 1 (0 matches),show access-lists 1,"no access-list 1
+access-list 1 permit 192.168.1.0 0.0.0.255",Ping 8.8.8.8 from LAN host and verify translation entry in show ip nat translations.
+CASE-CHAL-005,Client DNS Server Misconfiguration vs Gateway Failure,DNS,DNS Resolution vs Layer 3 Routing,MEDIUM,HARD,7,SYNTHETIC,User reports 'Cannot reach intranet website http://portal.lab'.,PC-1 on 192.168.1.0/24. DNS Server is 192.168.1.10.,"{""devices"": [{""name"": ""PC-1"", ""interfaces"": [{""name"": ""NIC"", ""ip"": ""192.168.1.50""}]}]}","=== PC-1: ipconfig /all ===
+   IPv4 Address. . . . . . . . . . . : 192.168.1.50
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : 192.168.1.1
+   DNS Servers . . . . . . . . . . . : 192.168.1.200
+
+=== PC-1: ping 192.168.1.1 ===
+Reply from 192.168.1.1: bytes=32 time<1ms TTL=255
+
+=== PC-1: ping 192.168.1.200 ===
+Request timed out. (0/4 received)",Host DNS server configuration is pointing to an unreachable IP (192.168.1.200 instead of 192.168.1.10).,DNS Servers . . . . . . . . . . . : 192.168.1.200 (ping to 192.168.1.200 times out),nslookup portal.lab,Configure PC-1 DNS server to 192.168.1.10,Perform nslookup portal.lab on PC-1 and confirm valid IP resolution.
