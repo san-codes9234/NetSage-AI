@@ -18,7 +18,7 @@ from backend.rule_checker import DeterministicRuleChecker
 from backend.ai_engine import AIEngine
 from backend.review_manager import ReviewManager
 from backend.evidence_validator import EvidenceValidator
-from backend.database import init_db
+from backend.database import init_db, get_db_connection
 
 def create_app(db_path: Optional[str] = None, case_loader: Optional[CaseLoader] = None) -> Flask:
     frontend_dir = Config.BASE_DIR / "frontend"
@@ -83,10 +83,27 @@ def create_app(db_path: Optional[str] = None, case_loader: Optional[CaseLoader] 
     def get_cases():
         try:
             cases = loader.load_all_cases()
+            db_statuses = {}
+            conn = get_db_connection(review_mgr.db_path)
+            try:
+                cursor = conn.cursor()
+                cursor.execute("SELECT case_id, verification_status FROM reviews ORDER BY timestamp ASC")
+                for row in cursor.fetchall():
+                    db_statuses[row["case_id"]] = row["verification_status"]
+            finally:
+                conn.close()
+
+            case_list = []
+            for c in cases:
+                cd = c.to_dict()
+                if c.case_id in db_statuses:
+                    cd["data_status"] = db_statuses[c.case_id]
+                case_list.append(cd)
+
             return jsonify({
                 "success": True,
                 "count": len(cases),
-                "cases": [c.to_dict() for c in cases]
+                "cases": case_list
             }), 200
         except Exception as e:
             return jsonify({"success": False, "error": f"Failed to load cases: {str(e)}"}), 500
@@ -98,9 +115,13 @@ def create_app(db_path: Optional[str] = None, case_loader: Optional[CaseLoader] 
             return jsonify({"success": False, "error": f"Case with ID '{case_id}' not found."}), 404
 
         latest_review = review_mgr.get_latest_review_for_case(case_id)
+        cd = case.to_dict()
+        if latest_review and latest_review.get("verification_status"):
+            cd["data_status"] = latest_review["verification_status"]
+
         return jsonify({
             "success": True,
-            "case": case.to_dict(),
+            "case": cd,
             "latest_review": latest_review
         }), 200
 

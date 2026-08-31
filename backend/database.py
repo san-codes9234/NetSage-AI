@@ -35,6 +35,18 @@ CREATE TABLE IF NOT EXISTS responsible_ai_log (
     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(review_id) REFERENCES reviews(review_id)
 );
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    case_id VARCHAR(32) NOT NULL,
+    review_id INTEGER,
+    diagnosis_result TEXT,
+    human_decision VARCHAR(16),
+    reviewer_notes TEXT,
+    is_seed BOOLEAN DEFAULT 0,
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(review_id) REFERENCES reviews(review_id)
+);
 """
 
 def get_db_connection(db_path: Optional[str] = None) -> sqlite3.Connection:

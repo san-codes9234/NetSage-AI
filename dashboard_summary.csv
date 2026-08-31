@@ -1,0 +1,10 @@
+issue_type,total_cases,accepted,edited,rejected,ai_agreement_rate
+ACL,4,3,1,0,75.00%
+DHCP,4,3,1,0,75.00%
+DNS,4,3,1,0,75.00%
+GATEWAY,4,4,0,0,100.00%
+NAT,3,1,2,0,33.33%
+ROUTING,7,5,2,0,71.43%
+VLAN,6,4,2,0,66.67%
+WIRELESS,4,3,0,1,75.00%
+TOTAL,36,26,9,1,72.22%

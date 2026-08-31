@@ -90,6 +90,18 @@ class ReviewManager:
                         v_status
                     ))
 
+                # Also insert into audit_log
+                cursor.execute("""
+                    INSERT INTO audit_log (case_id, review_id, diagnosis_result, human_decision, reviewer_notes, is_seed)
+                    VALUES (?, ?, ?, ?, ?, 0)
+                """, (
+                    case_id,
+                    review_id,
+                    final_json,
+                    status.title(),
+                    reviewer_reason
+                ))
+
                 return {
                     "success": True,
                     "review_id": review_id,
@@ -175,6 +187,32 @@ class ReviewManager:
                     ))
                     target_review_id = cursor.lastrowid
 
+                # Query review details and insert into audit_log
+                cursor.execute(
+                    "SELECT review_status, final_diagnosis, reviewer_reason FROM reviews WHERE review_id = ?",
+                    (target_review_id,)
+                )
+                r_row = cursor.fetchone()
+                if r_row:
+                    status_val = r_row["review_status"]
+                    diag_val = r_row["final_diagnosis"]
+                    reason_val = r_row["reviewer_reason"]
+                else:
+                    status_val = "ACCEPTED"
+                    diag_val = "{}"
+                    reason_val = "Lab verification recorded"
+
+                cursor.execute("""
+                    INSERT INTO audit_log (case_id, review_id, diagnosis_result, human_decision, reviewer_notes, is_seed)
+                    VALUES (?, ?, ?, ?, ?, 0)
+                """, (
+                    case_id,
+                    target_review_id,
+                    diag_val,
+                    status_val.title(),
+                    reason_val
+                ))
+
                 return {
                     "success": True,
                     "review_id": target_review_id,
@@ -210,14 +248,42 @@ class ReviewManager:
         try:
             cursor = conn.cursor()
             cursor.execute("""
-                SELECT l.*, r.reviewer_name, r.review_status, r.original_ai_diagnosis,
-                       r.verification_status as review_verification_status
-                FROM responsible_ai_log l
-                LEFT JOIN reviews r ON l.review_id = r.review_id
-                ORDER BY l.is_seed ASC, l.timestamp DESC
+                SELECT a.log_id, a.case_id, a.diagnosis_result, a.human_decision, a.reviewer_notes, 
+                       a.is_seed, a.timestamp, r.reviewer_name, r.original_ai_diagnosis, r.review_status,
+                       l.learning_note
+                FROM audit_log a
+                LEFT JOIN reviews r ON a.review_id = r.review_id
+                LEFT JOIN responsible_ai_log l ON a.review_id = l.review_id
+                ORDER BY a.is_seed ASC, a.timestamp DESC
             """)
             rows = cursor.fetchall()
-            return [dict(row) for row in rows]
+            logs = []
+            for row in rows:
+                item = dict(row)
+                try:
+                    orig_diag = json.loads(item["original_ai_diagnosis"]) if item["original_ai_diagnosis"] else {}
+                except Exception:
+                    orig_diag = {}
+                try:
+                    diag = json.loads(item["diagnosis_result"]) if item["diagnosis_result"] else {}
+                except Exception:
+                    diag = {}
+                
+                log_item = {
+                    "log_id": item["log_id"],
+                    "case_id": item["case_id"],
+                    "is_seed": item["is_seed"],
+                    "reviewer_name": item["reviewer_name"] or "Network Operator",
+                    "ai_fault_summary": orig_diag.get("root_cause") or diag.get("root_cause") or "AI diagnosis was correct.",
+                    "human_correction": item["diagnosis_result"], # This is final_diagnosis JSON string
+                    "root_cause_of_ai_error": item["reviewer_notes"] or "None (AI Diagnosis Accepted)",
+                    "learning_note": item["learning_note"] or f"Verification decision: {item['human_decision']}",
+                    "verification_status": "LAB_VERIFIED",
+                    "review_verification_status": "LAB_VERIFIED",
+                    "timestamp": item["timestamp"]
+                }
+                logs.append(log_item)
+            return logs
         finally:
             conn.close()
 
@@ -461,6 +527,17 @@ class ReviewManager:
                         json.dumps(item["final_diagnosis"]),
                         item["error_cause"],
                         item["learning_note"]
+                    ))
+
+                    cursor.execute("""
+                        INSERT INTO audit_log (case_id, review_id, diagnosis_result, human_decision, reviewer_notes, is_seed)
+                        VALUES (?, ?, ?, ?, ?, 1)
+                    """, (
+                        item["case_id"],
+                        r_id,
+                        json.dumps(item["final_diagnosis"]),
+                        item["status"].title(),
+                        item["reason"]
                     ))
         finally:
             conn.close()

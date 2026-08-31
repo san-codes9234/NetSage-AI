@@ -1,7 +1,7 @@
 # NetSage AI — Cisco Packet Tracer Troubleshooting Assistant
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Tests](https://img.shields.io/badge/tests-38%20passing-brightgreen.svg)](https://github.com/)
+[![Tests](https://img.shields.io/badge/tests-71%20passing-brightgreen.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 **NetSage AI** is an AI-assisted network troubleshooting system with mandatory human-in-the-loop verification designed for Cisco Packet Tracer and enterprise networking labs.
@@ -11,7 +11,7 @@
 ## 📌 Implementation Status Notice
 
 > **CURRENT STATUS: SOFTWARE IMPLEMENTATION HARDENED & TESTED**  
-> All backend logic, deterministic rule checkers, AI reasoning prompts, evidence-grounding validators, human review workflows, SQLite persistence, and UI components are fully implemented and verified via 38 automated tests.  
+> All backend logic, deterministic rule checkers, AI reasoning prompts, evidence-grounding validators, human review workflows, SQLite persistence, and UI components are fully implemented and verified via 71 automated tests.  
 > **Note**: The 36 cases in `data/cases.csv` currently contain **synthetic development evidence** and 0 `.pkt` topology files exist in `packet_tracer/topologies/`. Real Packet Tracer verification will occur in Phase 2.
 
 ---
@@ -168,13 +168,15 @@ NetSage_AI/
 ---
 
 ## 🧪 Testing Summary
-
-NetSage AI includes 38 automated tests covering:
-- **Case Loader**: 5 tests verifying schema, enums, JSON parsing, and challenge case availability.
-- **Rule Checker**: 12 tests verifying positive, negative, and boundary conditions for all 6 deterministic rules.
-- **AI Engine**: 5 tests verifying prompt formatting, grounding validation (`VERIFIED`, `PARTIALLY_VERIFIED`, `FAILED`), and mock diagnosis.
-- **Review Manager**: 6 tests verifying `ACCEPTED`, `EDITED`, `REJECTED` workflows, mandatory reason validation, dynamic Agreement Rate calculation, and `is_seed` flags.
-- **REST API**: 10 tests verifying status codes, response envelopes, error handling (400, 404, 422), and static file delivery.
+ 
+NetSage AI includes **71 automated tests** covering:
+- **Case Loader** (`test_case_loader.py`): 5 tests verifying schema, enums, JSON parsing, and challenge case availability.
+- **Rule Checker** (`test_rule_checker.py`, `test_rule_checker_expanded.py`): 17 tests verifying positive, negative, and boundary conditions for all 6 deterministic rules.
+- **Routing Protocol Rules** (`test_ospf_rip_rules.py`): 12 tests validating OSPF MTU, area mismatch, passive interface, and RIP auto-summary rules.
+- **AI Engine & Grounding** (`test_ai_engine.py`, `test_ai_insufficient_evidence.py`, `test_evidence_validator.py`): 10 tests verifying prompt formatting, evidence grounding validation (`VERIFIED`, `PARTIALLY_VERIFIED`, `FAILED`), insufficient evidence handling, and mock fallback diagnosis.
+- **Review Manager & HITL Workflow** (`test_review_manager.py`, `test_verification_workflow.py`): 10 tests verifying `ACCEPTED`, `EDITED`, `REJECTED` workflows, mandatory reason validation, dynamic Agreement Rate calculation, lab verification status transitions, and `is_seed` flags.
+- **REST API Integration** (`test_api.py`): 10 tests verifying status codes, response envelopes, error handling (400, 404, 422), and static file delivery.
+- **Dataset Provenance** (`test_csv_provenance.py`): 7 tests ensuring integrity of the 36-case dataset across all domains.
 
 ---
 
