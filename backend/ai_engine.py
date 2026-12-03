@@ -12,7 +12,7 @@ from backend.evidence_validator import EvidenceValidator
 class EvidenceItem:
     text: str
     source: str = "show_outputs"
-    verification: str = "VERIFIED"  # "VERIFIED", "PARTIALLY_VERIFIED", "UNVERIFIED"
+    verification: str = "VERIFIED"
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
