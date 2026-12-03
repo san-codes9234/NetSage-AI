@@ -326,7 +326,6 @@ class AIEngine:
                 evidence_items.append(
                     EvidenceItem(text=f"Deterministic Rule [{f.rule_id}]: {f.evidence}", source="rule_checker", verification="VERIFIED")
                 )
-            # If deterministic findings exist, prioritize the top finding for root cause
             top_f = rule_result.findings[0]
             if not expected_fault or expected_fault == "Configuration fault identified.":
                 expected_fault = f"{top_f.rule_name}: {top_f.evidence}"
