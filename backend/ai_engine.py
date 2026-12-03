@@ -25,7 +25,7 @@ class AIDiagnosis:
     osi_layer: int
     confidence: float
     evidence: List[EvidenceItem]
-    evidence_grounding_status: str  # "VERIFIED", "PARTIALLY_VERIFIED", "FAILED"
+    evidence_grounding_status: str
     rule_findings_acknowledged: List[str]
     next_command: str
     fix_steps: List[str]
