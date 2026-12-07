@@ -39,7 +39,7 @@ class ReviewManager:
         orig_json = json.dumps(original_ai_diagnosis) if isinstance(original_ai_diagnosis, dict) else str(original_ai_diagnosis)
         final_json = json.dumps(final_diagnosis) if isinstance(final_diagnosis, dict) else str(final_diagnosis)
 
-        # Set verification status if verified
+        # Set verification
         v_status = verification_status.upper() if verification_status else ("LAB_VERIFIED" if applied_fix_verified else "UNVERIFIED")
 
         conn = get_db_connection(self.db_path)
