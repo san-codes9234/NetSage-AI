@@ -47,9 +47,6 @@ def create_app(db_path: Optional[str] = None, case_loader: Optional[CaseLoader] 
             return send_from_directory(app.static_folder, path)
         return send_from_directory(app.static_folder, "index.html")
 
-    # --------------------------------------------------------------------------
-    # REST API Endpoints
-    # --------------------------------------------------------------------------
     @app.route("/api/health", methods=["GET"])
     def health_check():
         provider_name = "Gemini API" if (ai_engine.provider == "GEMINI" and ai_engine.api_key) else "Offline Development Mock"
