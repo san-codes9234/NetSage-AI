@@ -33,7 +33,6 @@ def create_app(db_path: Optional[str] = None, case_loader: Optional[CaseLoader] 
     rule_checker = DeterministicRuleChecker()
     ai_engine = AIEngine()
 
-    # ------
     @app.route("/")
     def serve_index():
         return send_from_directory(app.static_folder, "index.html")
