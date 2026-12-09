@@ -145,7 +145,6 @@ def create_app(db_path: Optional[str] = None, case_loader: Optional[CaseLoader] 
             "verification_method": ""
         }
 
-        # Override with user-provided fields
         if "symptom" in data:
             base_data["symptom"] = data["symptom"]
         if "topology_notes" in data:
