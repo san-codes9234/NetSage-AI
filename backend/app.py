@@ -124,7 +124,6 @@ def create_app(db_path: Optional[str] = None, case_loader: Optional[CaseLoader] 
         data = request.get_json() or {}
         case_id = data.get("case_id", "CUSTOM-LAB")
         
-        # Merge with existing case defaults if case_id exists
         existing_case = loader.get_case(case_id) if case_id else None
         base_data = existing_case.to_dict() if existing_case else {
             "case_id": case_id,
