@@ -155,7 +155,6 @@ def create_app(db_path: Optional[str] = None, case_loader: Optional[CaseLoader] 
             base_data["device_context"] = data["device_context"]
 
         try:
-            # Step 1: Run Evidence Coverage Validation
             ev_report = EvidenceValidator.validate(
                 show_outputs=base_data.get("show_outputs", ""),
                 symptom=base_data.get("symptom", ""),
