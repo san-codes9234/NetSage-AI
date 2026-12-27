@@ -12,7 +12,6 @@ class Config:
     CASES_CSV = DATA_DIR / "cases.csv"
     DATABASE_PATH = os.getenv("DATABASE_PATH", str(DATA_DIR / "netsage.db"))
     
-    # Server settings
     HOST = os.getenv("FLASK_HOST", os.getenv("HOST", "127.0.0.1"))
     PORT = int(os.getenv("FLASK_PORT", os.getenv("PORT", 5000)))
     DEBUG = os.getenv("DEBUG", "True").lower() in ("true", "1", "t")
