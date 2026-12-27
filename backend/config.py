@@ -16,7 +16,6 @@ class Config:
     PORT = int(os.getenv("FLASK_PORT", os.getenv("PORT", 5000)))
     DEBUG = os.getenv("DEBUG", "True").lower() in ("true", "1", "t")
     
-    # AI Engine settings
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
     AI_PROVIDER = os.getenv("AI_PROVIDER", "GEMINI" if os.getenv("GEMINI_API_KEY") else "MOCK").upper()
