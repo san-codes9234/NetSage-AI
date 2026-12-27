@@ -3,7 +3,6 @@ from pathlib import Path
 from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Load .env file from project root
 load_dotenv(BASE_DIR / ".env")
 
 class Config:
