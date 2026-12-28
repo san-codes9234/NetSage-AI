@@ -14,7 +14,7 @@ def generate_all():
     conn.row_factory = sqlite3.Row
     c = conn.cursor()
 
-    # ----------------------------------------------------
+    # --------------------------------------------------
     # FILE 1: cases.csv
     # --------------------------------------------------
     reviews_rows = c.execute("SELECT case_id, review_status FROM reviews").fetchall()
