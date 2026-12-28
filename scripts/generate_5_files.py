@@ -16,7 +16,7 @@ def generate_all():
 
     # --------------------------------------------------
     # FILE 1: cases.csv
-    # --------------------------------------------------
+    # ------------------------------------------------
     reviews_rows = c.execute("SELECT case_id, review_status FROM reviews").fetchall()
     status_map = {}
     for r in reviews_rows:
